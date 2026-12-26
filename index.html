@@ -485,5 +485,51 @@ function shrink(file,max=1100){
   });
 }
 </script>
+  <script>
+(() => {
+const R = [
+["happy princess day","happy new year"],
+["HAPPY PRINCESS DAY","HAPPY NEW YEAR"],
+["Make her a little corner of the internet","Start her new year with something made just for her"],
+["Every year this day comes around and I think the same thing: I got so lucky with you. So instead of a text this time, I built you a tiny corner of the internet.","Before the new year gets busy, I wanted you to know this: you were the best part of my last one. A midnight text felt too small, so I built you a tiny corner of the internet."],
+["the princess certificate","the new year certificate"],
+["CERTIFICATE OF PRINCESSHOOD","CERTIFICATE OF THE NEW YEAR"],
+["Certified Princess","My Person for 2027"],
+["is hereby the one and only official princess, with these lifelong duties:","is hereby my official favourite person for another year, with these duties:"],
+["Always. No off days","All year. No off days"],
+["All covered.","All covered, January to December."],
+["Especially the bad ones.","Even the ones carried over from last year."],
+["No exceptions.","This is not a resolution you get to break."],
+["valid forever,","renews every 1st January, forever,"],
+["I hope today is a good one.","I hope this year is kind to you."],
+["whatever happens next","whatever it brings"],
+["the day you became my favourite notification.","the moment my year got a lot better."],
+["to be continued... forever","to be continued in 2027"]
+];
+const swap = () => {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while (n = w.nextNode()) {
+    if (/SCRIPT|STYLE/.test(n.parentNode.tagName)) continue;
+    let t = n.nodeValue;
+    R.forEach(([a,b]) => t = t.split(a).join(b));
+    if (t !== n.nodeValue) n.nodeValue = t;
+  }
+};
+document.title = "New Year – make a little something";
+document.getElementById("message").placeholder = "Another year done, and the best part of it was you...";
+const oldRender = render;
+render = d => { oldRender(d); swap(); };
+swap();
+
+const RZ = window.Razorpay;
+if (RZ) window.Razorpay = function(o){ o.name = "New Year"; return new RZ(o); };
+const click = HTMLAnchorElement.prototype.click;
+HTMLAnchorElement.prototype.click = function(){
+  if (this.download) this.download = this.download.replace("princess-day","new-year").replace("princess","new-year");
+  click.call(this);
+};
+})();
+</script>
 </body>
 </html>
