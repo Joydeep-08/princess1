@@ -538,5 +538,101 @@ HTMLAnchorElement.prototype.click = function(){
 };
 })();
 </script>
+  <!-- ADD-ON: 4 photos + new certificate. Paste just above </body> -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+.pics{grid-template-columns:repeat(4,1fr)}
+.wall{grid-template-columns:repeat(2,1fr);max-width:560px;margin:30px auto 0;gap:22px}
+.pd{bottom:-22px;left:-6px;transform:rotate(5deg)}
+.cat2{left:calc(50% - 36px)}
+.cert{background:#4b3578;border-radius:20px;padding:12px;box-shadow:0 24px 60px rgba(58,47,85,.3);color:#4a3b6b}
+.cert-in{background:#fffaf0;border:4px double #c99a3e;border-radius:12px;padding:38px 24px 30px}
+.orn{position:absolute;font-size:26px;line-height:1;color:#c99a3e}
+.o1{top:10px;left:12px}.o2{top:10px;right:12px}.o3{bottom:10px;left:12px}.o4{bottom:10px;right:12px}
+.cert .k{color:#a97c28;font-size:11px}
+.cert h2{font-size:clamp(28px,6.5vw,42px);margin:10px 0;color:#4b3578}
+.cert .who{font-family:'Great Vibes',cursive;font-size:clamp(42px,11vw,66px);line-height:1.35;color:#6b4fa8;border-bottom:1px solid #c99a3e;padding:0 26px}
+.cph{width:170px;height:205px;margin:22px auto 16px;border-radius:999px 999px 14px 14px;box-shadow:0 0 0 2px #c99a3e,0 12px 26px rgba(58,47,85,.22);background:#e2d8f5 center/cover no-repeat}
+.terms{max-width:460px;text-align:center;font-size:14px}
+.terms li{padding:12px 4px;border-bottom:0;border-top:1px solid #eadbb8}
+.terms li b{display:block;font-family:Fraunces,serif;font-size:17px;color:#4b3578}
+.terms li::before{content:none}
+.sigs{gap:12px;align-items:flex-end;border-top:1px solid #eadbb8;padding-top:20px}
+.sigs b{font-family:'Great Vibes',cursive;font-weight:400;font-size:28px;color:#4b3578;border-bottom:1px solid #4b3578;line-height:1.6;white-space:nowrap}
+.sigs .seal{position:static;flex:none;transform:none;width:70px;height:70px;border:3px dashed #fffaf0;box-shadow:0 0 0 3px #c99a3e;background:#c99a3e}
+@media(max-width:700px){.pics{grid-template-columns:repeat(2,1fr)}.wall{gap:14px}.cat2{width:52px;left:calc(50% - 26px)}.cert-in{padding:34px 14px 28px}.cph{width:140px;height:170px}.sigs .seal{width:54px;height:54px;font-size:9px}}
+</style>
+<script>
+(() => {
+/* 4th upload box */
+files.push(null);
+const pics = document.querySelector(".pics"), box = pics.lastElementChild.cloneNode(true);
+box.classList.remove("has"); box.style.backgroundImage = "";
+box.querySelector("span").textContent = "+ photo 4";
+pics.appendChild(box);
+pics.previousElementSibling.textContent = "Four photos of you two";
+if (mode === "create") box.querySelector("input").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  files[3] = f; box.style.backgroundImage = `url(${URL.createObjectURL(f)})`; box.classList.add("has");
+});
+const preview = $("previewBtn").onclick;
+if (preview) $("previewBtn").onclick = e => { preview(e); $("err").textContent = $("err").textContent.replace("all 3", "all 4"); };
+
+/* 4th letter photo */
+const pd = document.createElement("div");
+pd.className = "pp pd"; pd.innerHTML = '<img id="lp3" alt="">';
+$("note").before(pd);
+
+/* certificate layout */
+const inner = document.querySelector(".cert-in");
+const ph0 = document.createElement("div"); ph0.className = "cph"; ph0.id = "cPh";
+$("cPh").replaceWith(ph0);
+const seal = inner.querySelector(".seal");
+inner.querySelector(".sigs").firstElementChild.after(seal);
+[1,2,3,4].forEach(i => { const o = document.createElement("span"); o.className = "orn o" + i; o.textContent = "❦"; inner.appendChild(o); });
+
+/* your photos on the flip wall, letter and certificate */
+BACKS.splice(3, 2); // keeps 4 captions, including the last one
+const prev = render;
+render = d => {
+  const ph = d.photos && d.photos.length ? d.photos.slice(0,4) : DEF;
+  P.splice(0, P.length, ...ph);
+  prev(d);
+  pd.classList.toggle("hidden", !ph[3]);
+  if (ph[3]) $("lp3").src = ph[3];
+  ph0.style.backgroundImage = `url("${ph[0]}")`;
+};
+
+/* upload all 4 */
+finalize = async function(payId){
+  if(!pending) pending = {sid:crypto.randomUUID(), payId, urls:[], done:false};
+  try{ localStorage.setItem("bd_last_payment", payId); }catch(e){}
+  setState("sBusy");
+  try{
+    for(let i=0;i<4;i++){
+      if(pending.urls[i]) continue;
+      const path = `${pending.sid}/${i}.jpg`;
+      const r = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${path}`,{method:"POST",headers:{...H,"Content-Type":"image/jpeg"},body:await shrink(files[i])});
+      if(!r.ok){ const t = await r.text(); if(!/Duplicate|already exists/i.test(t)) throw new Error(`Photo ${i+1} failed (${r.status}): ${t.slice(0,160)}`); }
+      pending.urls[i] = `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+    }
+    const r = await fetch(`${SB_URL}/rest/v1/${TABLE}`,{method:"POST",headers:{...H,"Content-Type":"application/json",Prefer:"return=minimal"},
+      body:JSON.stringify({id:pending.sid,sender:D.sender,receiver:D.receiver,message:D.message,photos:pending.urls,payment_id:pending.payId})});
+    if(!r.ok && r.status!==409){ const t = await r.text(); throw new Error(`Couldn't save page (${r.status}): ${t.slice(0,160)}`); }
+    pending.done = true;
+    const link = `${location.origin}${location.pathname}?id=${pending.sid}`;
+    $("shareLink").textContent = link;
+    $("qr").innerHTML = ""; new QRCode($("qr"),{text:link,width:200,height:200});
+    $("copyBtn").onclick = () => { navigator.clipboard.writeText(link); $("copyBtn").textContent="Copied"; };
+    $("dlBtn").onclick = () => { const a=document.createElement("a"); a.href=$("qr").querySelector("canvas").toDataURL("image/png"); a.download="princess-day-qr.png"; a.click(); };
+    setState("sDone");
+  }catch(e){
+    console.error(e);
+    $("failMsg").textContent = e.message; $("failPay").textContent = pending.payId;
+    setState("sFail");
+  }
+};
+})();
+</script>
 </body>
 </html>
